@@ -1,5 +1,6 @@
 // Zero-dependency UI server: serves ./public and proxies /api/* to the backend.
 const http = require("http");
+const https = require("https");
 const fs = require("fs");
 const path = require("path");
 
@@ -11,8 +12,16 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 http
   .createServer((req, res) => {
     if (req.url.startsWith("/api/")) {
-      const proxy = http.request(
-        { host: BACKEND.hostname, port: BACKEND.port, path: req.url, method: req.method, headers: req.headers },
+      const isHttps = BACKEND.protocol === "https:";
+      const proxy = (isHttps ? https : http).request(
+        {
+          host: BACKEND.hostname,
+          port: BACKEND.port || (isHttps ? 443 : 80),
+          path: req.url,
+          method: req.method,
+          // Host must match the backend, otherwise TLS/SNI routing on Vercel etc. fails.
+          headers: { ...req.headers, host: BACKEND.host },
+        },
         (up) => {
           res.writeHead(up.statusCode, up.headers);
           up.pipe(res);
