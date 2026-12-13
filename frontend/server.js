@@ -17,7 +17,8 @@ http
         {
           host: BACKEND.hostname,
           port: BACKEND.port || (isHttps ? 443 : 80),
-          path: req.url,
+          // The bound URL is a "base"; keep any path it carries, then append the request path.
+          path: BACKEND.pathname.replace(/\/$/, "") + req.url,
           method: req.method,
           // Host must match the backend, otherwise TLS/SNI routing on Vercel etc. fails.
           headers: { ...req.headers, host: BACKEND.host },
